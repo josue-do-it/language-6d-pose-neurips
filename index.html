@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Language-Grounded 6D Pose</title>
+<meta name="claude:search" content="Project page for a research paper on language-grounded, model-free 6D object pose estimation for robotic grasping. Visitors read the summary, watch an explainer video, step through an instruction-to-pose demo, view results tables, the poster, a BibTeX citation and leave comments. Dark academic project page with violet accents.">
+<meta name="description" content="From a sentence to a 6D pose: an open-vocabulary, model-free pipeline (LLM → YOLOE → Any6D) for unseen object grasping. NeurIPS 2026 ESR Workshop.">
+<meta property="og:title" content="Language-Grounded into Model-Free 6D Pose Estimation for Unseen Object Grasping">
+<meta property="og:description" content="From a sentence to a 6D pose with frozen foundation models. NeurIPS 2026 · Embodied Spatial Reasoning Workshop.">
+<meta property="og:image" content="assets/video_cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a researcher showing their work, direct and warm, no hype
+   IDEA: the robot's own pipeline: a sentence goes in, a pose comes out
+   PICTURE: live demo in the hero: an instruction types itself, becomes a keyword, then mask, then 6D pose
+   COLOUR and TYPE: night black, NeurIPS violet as the one accent; Manrope titles, Inter text
+   LAYOUT: centred title block over the demo, then video, method, results, poster, cite, comments */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0a10);--bg2:light-dark(#f5f2fa,#14121c);--line:light-dark(#e4dfee,#262233);--ink:light-dark(#16131f,#ece9f3);--mute:light-dark(#5d5870,#9b96ab);--v:light-dark(#6b458c,#a27fd0);--v2:light-dark(#efe7f8,#241b33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;margin-bottom:14px}
+a{color:var(--v)}p{margin:0 0 14px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,18px)}
+.band{padding:clamp(40px,5vw,72px) 0}.band+.band{border-top:1px solid var(--line)}
+.lede{color:var(--mute);max-width:66ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{font:800 16px Manrope,sans-serif;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand b{color:var(--v)}
+.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links a{color:var(--mute);text-decoration:none;font-size:14.5px;padding:8px 10px;border-radius:8px;white-space:nowrap}
+.links a:hover,.links a.on{color:var(--ink);background:var(--v2)}
+@media(max-width:700px){.brand{display:none}.links{margin-left:0}}
+</style>
+<nav><div class="wrap"><a class="brand" href="#top">Sentence <b>→</b> 6D pose</a>
+<div class="links" id="links"><a href="#video">Video</a><a href="#method">Method</a><a href="#results">Results</a><a href="#poster">Poster</a><a href="#cite">Cite</a><a href="#comments">Comments</a></div></div></nav>
+
+<style>
+.hero{position:relative;padding:clamp(44px,6vw,80px) 0 clamp(40px,5vw,64px);text-align:center;overflow:hidden}
+.hero>.wrap{position:relative;z-index:1}
+#bg3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 46% 52% at 50% 46%,var(--bg) 30%,transparent 100%)}
+.venue{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--v);background:var(--v2);border-radius:999px;padding:7px 14px;margin-bottom:22px}
+.venue i{width:7px;height:7px;border-radius:50%;background:var(--v);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.hero h1{font-size:clamp(30px,4.6vw,52px);font-weight:800;max-width:28ch;margin:0 auto 22px}
+.authors{font-size:18px;font-weight:500;margin-bottom:6px}
+.authors a{color:var(--ink);text-decoration-color:var(--v);text-underline-offset:4px}
+.authors sup{color:var(--v);font-size:11px;margin-left:1px}
+.affil{color:var(--mute);font-size:14.5px;margin-bottom:26px}
+.affil span{display:inline-block;white-space:nowrap;margin:0 7px}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:40px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;font:600 15px Inter,sans-serif;text-decoration:none;color:var(--ink);background:var(--bg2);border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.btn:hover{transform:translateY(-2px);border-color:var(--v)}
+.btn.main{background:var(--v);color:#fff;border-color:var(--v)}
+.btn.off{opacity:.55;pointer-events:none}
+.btn svg{width:17px;height:17px}
+</style>
+<header class="hero" id="top"><canvas id="bg3d" aria-hidden="true"></canvas><div class="wrap">
+<div class="venue"><i></i>NeurIPS 2026 · 2nd Embodied Spatial Reasoning Workshop · Sydney</div>
+<h1>Language-Grounded into Model-Free 6D Pose Estimation for Unseen Object Grasping</h1>
+<div class="authors"><a href="https://josue-do-it.github.io/">Josué R. Edou</a><sup>1,2</sup> &nbsp;·&nbsp; Elisha Komolafe<sup>1,3</sup> &nbsp;·&nbsp; Pouyan Asgharian<sup>4</sup></div>
+<div class="affil"><span><sup>1</sup>AIMS South Africa</span><span><sup>2</sup>Stellenbosch University</span><span><sup>3</sup>University of Cape Town</span><span><sup>4</sup>Université de Sherbrooke</span></div>
+<div class="btns" id="btns">
+<a class="btn main" href="https://openreview.net/pdf?id=MaIVpGztKz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Paper</a>
+<a class="btn" href="https://openreview.net/forum?id=MaIVpGztKz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>OpenReview</a>
+<a class="btn" href="#video"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Video</a>
+<a class="btn" href="assets/poster_full.png"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>Poster</a>
+<a class="btn" id="code" href="#"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span>Code</span></a>
+<a class="btn" href="#cite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h4v4H7zM13 7h4v4h-4zM7 11c0 3-1 5-3 6M13 11c0 3-1 5-3 6"/></svg>BibTeX</a>
+</div>
+</div></header>
+
+<style>
+.demo{max-width:1000px;margin:0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.4vw,26px);text-align:left}
+.say{display:flex;gap:12px;align-items:flex-start;margin-bottom:16px}
+.ava{flex:none;width:38px;height:38px;border-radius:50%;background:var(--v);display:grid;place-items:center;color:#fff;font:700 15px Manrope,Inter,system-ui,sans-serif}
+.bubble{background:var(--bg);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 14px;font-size:16.5px;min-height:46px;flex:1}
+.bubble .car{display:inline-block;width:2px;height:1.1em;background:var(--v);vertical-align:-3px;margin-left:2px;animation:pulse 1s infinite}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.st{font-size:13.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute);transition:all .3s;white-space:nowrap}
+.st.on{background:var(--v);border-color:var(--v);color:#fff}
+.st b{font-weight:600}
+.stage{position:relative;aspect-ratio:771/578;max-height:520px;margin:0 auto;border-radius:14px;overflow:hidden;background:#000}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.stage img.on{opacity:1}
+.tag{position:absolute;left:12px;bottom:12px;background:rgba(11,10,16,.82);color:#fff;font-size:13.5px;padding:6px 11px;border-radius:8px}
+.dctl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.dctl .note{color:var(--mute);font-size:13.5px}
+.seg{display:flex;gap:6px}
+.seg button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,system-ui,sans-serif;cursor:pointer}
+.seg button.on{border-color:var(--v);color:var(--v)}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+</style>
+<section class="wrap" aria-label="Instruction to pose demo">
+<div class="demo">
+<div class="say"><div class="ava" aria-hidden="true">U</div><div class="bubble" id="bubble"></div></div>
+<div class="steps" id="steps"><span class="st">LLM → <b id="kw">keyword</b></span><span class="st">YOLOE mask <span id="conf"></span></span><span class="st">Any6D pose <span id="tvec"></span></span></div>
+<div class="stage" id="stage"></div>
+<div class="dctl"><span class="note">Real outputs of our pipeline on YCB-V scenes (Fig. 3 of the paper).</span>
+<div class="seg" id="ex"><button data-i="0" class="on">Bleach bottle</button><button data-i="1">Mustard bottle</button></div></div>
+</div>
+</section>
+
+<style>
+.tldr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.tldr h2{margin-bottom:0}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.fact{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.fact b{display:block;font:800 clamp(22px,2.6vw,28px) Manrope,Inter,system-ui,sans-serif;color:var(--v);white-space:nowrap}
+.fact span{font-size:13.5px;color:var(--mute)}
+@media(max-width:800px){.tldr{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="about"><div class="wrap tldr">
+<div><h2>A robot hears a sentence. It needs a pose.</h2>
+<div class="facts"><div class="fact"><b>0</b><span>CAD models</span></div><div class="fact"><b>0</b><span>fine-tuning</span></div><div class="fact"><b>1</b><span>NVIDIA L4 GPU</span></div></div></div>
+<div><p>To grasp an object, a robot needs its <strong>6D pose</strong>: where the object is (x, y, z) and how it is turned in 3D space. Most pose estimators ask for a CAD model, category-specific training or a mask given in advance, and none of them reads what a person actually says.</p>
+<p>We chain three frozen foundation models instead. A local <strong>LLM</strong> turns the instruction into a short visual keyword, <strong>YOLOE</strong> segments the object from that keyword, and <strong>Any6D</strong> recovers its pose and scale from a single RGB-D anchor image. Nothing is retrained.</p></div>
+</div></section>
+
+<style>
+.vid{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9}
+.vid video{width:100%;height:100%;display:block}
+.vq{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:12px;color:var(--mute);font-size:14px}
+</style>
+<section class="band" id="video"><div class="wrap">
+<h2>The idea in two and a half minutes</h2>
+<p class="lede">From the spoken instruction to the grasp: what each model does, step by step.</p>
+<div class="vid"><video id="vid" controls preload="metadata" playsinline poster="assets/video_cover.jpg" src="assets/video_720.mp4">Your browser cannot play this video. <a href="assets/video_720.mp4">Download it</a>.</video></div>
+<div class="vq"><span>Quality</span><div class="seg" id="vq"><button data-q="720" class="on">720p · light</button><button data-q="1080">1080p · HD</button></div></div>
+</div></section>
+
+<style>
+.fig img{width:100%;height:auto;border-radius:14px;background:#fff;display:block}
+.cap{color:var(--mute);font-size:14px;margin-top:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;transition:border-color .2s}
+.card:hover{border-color:var(--v)}
+.card h3{font-size:20px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:4px;flex:none}
+.card p{color:var(--mute);font-size:15.5px;margin:0}
+@media(max-width:800px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="method"><div class="wrap">
+<h2>Three frozen stages</h2>
+<p class="lede">Inputs: the instruction, a query RGB-D image, one anchor RGB-D image of the same object, and the camera intrinsics K. Output: T ∈ SE(3), with R ∈ SO(3) and t ∈ ℝ³.</p>
+<div class="fig"><img src="assets/pipeline.jpg" alt="Pipeline: human instruction, LLM, keyword extraction, YOLOE detection and segmentation, Any6D, 6D pose with rotation matrix and translation vector" width="2000" height="709"></div>
+<div class="three">
+<div class="card"><h3><span class="dot" style="background:#f0932b"></span>LLM</h3><p>LLaMA 3.2, Mistral or Qwen, served locally with Ollama. A fixed system prompt and 40 few-shot examples reduce the instruction to a one-to-three-word visual keyword.</p></div>
+<div class="card"><h3><span class="dot" style="background:#2e9b4a"></span>YOLOE</h3><p>An open-vocabulary version of YOLO (“Real-Time Seeing Anything”). It takes the keyword as a text prompt and returns a box and a pixel mask, in both images.</p></div>
+<div class="card"><h3><span class="dot" style="background:#e8781a"></span>Any6D</h3><p>A model-free pose estimator for novel objects. It reconstructs the object from the anchor, recovers metric scale and refines the pose by render-and-compare.</p></div>
+</div>
+</div></section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:start}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--mute);font-size:13.5px}
+tr.us td{font-weight:600;background:var(--v2)}
+.bars{display:grid;gap:12px;margin-top:6px}
+.bar{font-size:14px}
+.bar div{display:flex;justify-content:space-between;margin-bottom:4px}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i s{display:block;height:100%;width:0;background:var(--v);border-radius:6px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.bar.base i s{background:var(--mute)}
+.h3s{font:700 18px Manrope,Inter,system-ui,sans-serif;margin:28px 0 10px}
+.small{font-size:13px;color:var(--mute);margin-top:8px}
+@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="results"><div class="wrap">
+<h2>What the language step changes</h2>
+<p class="lede">Full pipeline on 13 HO3D v3 sequences, anchors from DexYCB. Same Any6D, same YOLOE: only the keyword source differs.</p>
+<div class="res">
+<div class="scroll">
+<table><thead><tr><th>Method</th><th>Language</th><th>ADD-S</th><th>ADD</th><th>AR</th></tr></thead><tbody>
+<tr><td>Oryon† [Corsetti et al.]</td><td>✓</td><td>23.0</td><td>0.0</td><td>1.0</td></tr>
+<tr><td>Any6D‡ [Lee et al.]</td><td>✗</td><td>98.7</td><td>40.4</td><td>38.3</td></tr>
+<tr><td>YOLOE + Any6D (ours)</td><td>✗</td><td>74.4</td><td>24.1</td><td>30.6</td></tr>
+<tr class="us"><td>Mistral + YOLOE + Any6D (ours)</td><td>✓</td><td>89.6</td><td>28.7</td><td>37.6</td></tr>
+</tbody></table>
+<p class="small">AUC scores. † relative pose only. ‡ values reported by Lee et al.</p>
+<div class="h3s">Prompt extraction, 45 instructions on 9 YCB-V objects</div>
+<table><thead><tr><th>LLM</th><th>Detections</th><th>Mean IoU</th><th>Prompt acc.</th></tr></thead><tbody>
+<tr class="us"><td>LLaMA 3.2 (3B)</td><td>45/45</td><td>0.617</td><td>71.1%</td></tr>
+<tr><td>Qwen 2.5 (3B)</td><td>45/45</td><td>0.581</td><td>66.7%</td></tr>
+<tr><td>Mistral 7B</td><td>43/45</td><td>0.576</td><td>66.7%</td></tr>
+</tbody></table>
+<p class="small">A small test, not an LLM benchmark: the 9 objects also appear among the few-shot examples, so it measures robustness to rephrasing.</p>
+</div>
+<div>
+<div class="bars" id="bars"></div>
+<p style="margin-top:22px">With the LLM in front, keywords get more specific and masks get tighter. Most of the remaining gap comes from segmentation: with ground-truth masks, our Any6D run reaches 98.2 ADD-S.</p>
+</div>
+</div>
+</div></section>
+
+<style>
+.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lim .card p{color:var(--ink)}
+@media(max-width:800px){.lim{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="next"><div class="wrap">
+<h2>Where it still fails, and what comes next</h2>
+<p class="lede">We would rather show the limits than hide them. Feedback on any of these is welcome.</p>
+<div class="lim">
+<div class="card"><h3>Symmetric objects</h3><p>With ground-truth masks, ADD-S is 98.2 but ADD only 32.5: one anchor view does not always fix the orientation.</p></div>
+<div class="card"><h3>Spatial context</h3><p>A three-word keyword drops phrases like “next to the soup can”, so YOLOE can pick a neighbour.</p></div>
+<div class="card"><h3>Next</h3><p>Categories held out of the prompt, cluttered scenes, and keeping the spatial part of the instruction.</p></div>
+</div>
+</div></section>
+
+<style>
+.post{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:center}
+.post a.pimg{display:block;border-radius:16px;overflow:hidden;border:1px solid var(--line);transition:transform .2s}
+.post a.pimg:hover{transform:scale(1.01)}
+.post img{width:100%;height:auto;display:block}
+@media(max-width:800px){.post{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="poster"><div class="wrap post">
+<a class="pimg" href="assets/poster_full.png"><img src="assets/poster.jpg" alt="Poster of the paper" width="2400" height="1600"></a>
+<div><h2>The poster</h2><p class="lede">Presented at the Embodied Spatial Reasoning Workshop, NeurIPS 2026 in Sydney. Come and talk to us at the session.</p>
+<div class="btns" style="justify-content:flex-start;margin:0"><a class="btn main" href="assets/poster_full.png">Open full resolution</a></div></div>
+</div></section>
+
+<style>
+.bib{position:relative;background:var(--bg2);border:1px solid var(--line);border-radius:14px}
+.bib pre{margin:0;padding:20px;font:13.5px/1.6 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+.copy{position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer}
+</style>
+<section class="band" id="cite"><div class="wrap">
+<h2>Cite this work</h2>
+<div class="bib"><button class="copy" id="copy">Copy</button><pre id="bibtex">@inproceedings{edou2026language,
+  title     = {Language-Grounded into Model-Free 6D Pose Estimation
+               for Unseen Object Grasping},
+  author    = {Edou, Josu{\'e} R. and Komolafe, Elisha and Asgharian, Pouyan},
+  booktitle = {NeurIPS 2026 Workshop on Embodied Spatial Reasoning},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=MaIVpGztKz}
+}</pre></div>
+</div></section>
+
+<style>
+.com{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:22px}
+.box p{color:var(--mute)}
+.chat{background:var(--bg2);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+.thread{padding:20px;display:flex;flex-direction:column;gap:12px;min-height:200px;max-height:460px;overflow-y:auto}
+.msg{max-width:85%;padding:11px 15px;border-radius:16px;font-size:15.5px;line-height:1.5;animation:pop .35s ease-out}
+.msg .who{font-size:12.5px;font-weight:600;margin-bottom:3px;opacity:.75}
+.msg.them{background:var(--bg);border:1px solid var(--line);border-top-left-radius:4px;align-self:flex-start}
+.msg.me{background:var(--v);color:#fff;border-top-right-radius:4px;align-self:flex-end}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.composer{border-top:1px solid var(--line);padding:12px;display:grid;gap:8px;background:var(--bg)}
+.composer input,.composer textarea{width:100%;font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:none}
+.composer input:focus,.composer textarea:focus{outline:2px solid var(--v);outline-offset:0;border-color:transparent}
+.composer .row{display:flex;gap:8px;align-items:flex-end}
+.composer button{flex:none;width:48px;height:48px;border-radius:12px;border:0;background:var(--v);color:#fff;cursor:pointer;display:grid;place-items:center}
+.composer button svg{width:20px;height:20px}
+.hint{font-size:12.5px;color:var(--mute);padding-left:2px}
+@media(max-width:800px){.com{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="comments"><div class="wrap">
+<h2>Questions, ideas, comments</h2>
+<p class="lede">Tried it on your own objects, spotted a problem, or want to work on the next step together? Leave a note.</p>
+<div class="com">
+<div class="chat">
+<div class="thread" id="thread">
+<div class="msg them"><div class="who">Josué · author</div>Hi, thanks for stopping by. Ask anything about the pipeline, share a failure case, or tell us what you would try next.</div>
+<div id="giscus"></div>
+</div>
+<form class="composer" id="composer">
+<input id="cname" type="text" placeholder="Your name (optional)" autocomplete="name">
+<div class="row"><textarea id="ctext" rows="2" placeholder="Write a comment or a question…" required></textarea>
+<button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg></button></div>
+<div class="hint" id="hint">Your message is sent to the authors by email.</div>
+</form>
+</div>
+<div class="box"><h3 style="font-size:20px;margin-bottom:10px">Contact</h3>
+<p style="color:var(--ink);margin-bottom:6px">Josué R. Edou</p>
+<p style="margin-bottom:6px"><a href="mailto:josue@aims.ac.za">josue@aims.ac.za</a></p>
+<p style="margin:0"><a href="https://josue-do-it.github.io/">josue-do-it.github.io</a></p></div>
+</div>
+</div></section>
+
+<style>
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
+</style>
+<footer><div class="wrap"><span>AIMS South Africa · Stellenbosch University · University of Cape Town · Université de Sherbrooke</span><span>NeurIPS 2026 · ESR Workshop</span></div></footer>
+
+<script>
+{
+/* ---- settings to fill in before hosting ---- */
+const CONFIG = {
+  github: "",              // e.g. "https://github.com/josue-do-it/language-6d-pose"
+  giscus: { repo: "", repoId: "", category: "", categoryId: "" } // from https://giscus.app
+};
+
+const code = document.getElementById('code');
+if (CONFIG.github) code.href = CONFIG.github;
+else { code.classList.add('off'); code.querySelector('span').textContent = 'Code · soon'; }
+
+const g = CONFIG.giscus;
+if (g.repo && g.repoId && g.categoryId) {
+  const box = document.getElementById('giscus'); box.innerHTML = '';
+  document.getElementById('composer').style.display = 'none';
+  const s = document.createElement('script');
+  s.src = 'https://giscus.app/client.js'; s.async = true; s.crossOrigin = 'anonymous';
+  const attrs = { repo: g.repo, 'repo-id': g.repoId, category: g.category, 'category-id': g.categoryId,
+    mapping: 'pathname', 'reactions-enabled': '1', 'input-position': 'top', theme: 'transparent_dark', lang: 'en' };
+  for (const k in attrs) s.setAttribute('data-' + k, attrs[k]);
+  box.appendChild(s);
+}
+
+/* ---- hero demo ---- */
+const EX = [
+  { id: 'bleach', say: 'I need to clean the sink, bring me that tall white plastic bottle', kw: 'bottle', conf: '0.66', t: '(0.12, 0.02, 0.69) m' },
+  { id: 'mustard', say: 'I want to season my food, pass me that yellow squeeze bottle', kw: 'yellow bottle', conf: '0.68', t: '(−0.00, 0.05, 0.88) m' }
+];
+const STAGES = ['rgb', 'mask', 'pose'];
+const LABEL = { rgb: 'Input RGB-D (RGB shown)', mask: 'YOLOE mask', pose: 'Any6D 6D pose' };
+const stage = document.getElementById('stage'), bubble = document.getElementById('bubble');
+const sts = [...document.querySelectorAll('#steps .st')];
+const kw = document.getElementById('kw'), conf = document.getElementById('conf'), tvec = document.getElementById('tvec');
+stage.innerHTML = EX.map(e => STAGES.map(k => `<img data-k="${e.id}-${k}" src="assets/${e.id}_${k}.jpg" alt="${e.id} ${k}">`).join('')).join('') + '<span class="tag" id="tag"></span>';
+const tag = document.getElementById('tag');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur = 0, timers = [];
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+function show(e, k) {
+  stage.querySelectorAll('img').forEach(i => i.classList.toggle('on', i.dataset.k === e.id + '-' + k));
+  tag.textContent = LABEL[k];
+}
+function run(i, auto) {
+  timers.forEach(clearTimeout); timers = []; cur = i;
+  document.querySelectorAll('#ex button').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+  const e = EX[i];
+  sts.forEach(s => s.classList.remove('on')); kw.textContent = 'keyword'; conf.textContent = ''; tvec.textContent = '';
+  show(e, 'rgb');
+  if (reduce) { bubble.textContent = '“' + e.say + '”'; kw.textContent = '“' + e.kw + '”'; conf.textContent = e.conf; tvec.textContent = 't = ' + e.t; sts.forEach(s => s.classList.add('on')); show(e, 'pose'); return; }
+  bubble.innerHTML = '<span id="typed"></span><span class="car"></span>';
+  const typed = document.getElementById('typed'), txt = '“' + e.say + '”';
+  let n = 0;
+  (function type() { typed.textContent = txt.slice(0, ++n); if (n < txt.length) later(type, 28); else go(); })();
+  function go() {
+    later(() => { sts[0].classList.add('on'); kw.textContent = '“' + e.kw + '”'; }, 500);
+    later(() => { sts[1].classList.add('on'); conf.textContent = e.conf; show(e, 'mask'); }, 1500);
+    later(() => { sts[2].classList.add('on'); tvec.textContent = 't = ' + e.t; show(e, 'pose'); }, 2700);
+    if (auto) later(() => run((cur + 1) % EX.length, true), 7500);
+  }
+}
+document.getElementById('ex').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) run(+b.dataset.i, false); });
+show(EX[0], 'rgb'); bubble.textContent = '“' + EX[0].say + '”';
+const heroObs = new IntersectionObserver(es => { if (es[0].isIntersecting) { run(0, true); heroObs.disconnect(); } });
+heroObs.observe(stage);
+
+/* ---- result bars (AR on HO3D) ---- */
+const BARS = [
+  { n: 'Oryon', v: 1.0, base: 1 }, { n: 'YOLOE + Any6D', v: 30.6, base: 1 },
+  { n: 'Mistral + YOLOE + Any6D', v: 37.6 }, { n: 'Any6D (reported)', v: 38.3, base: 1 }
+];
+const bars = document.getElementById('bars');
+bars.innerHTML = '<div style="font:700 18px Manrope,Inter,system-ui,sans-serif">Average Recall on HO3D v3</div>' +
+  BARS.map(b => `<div class="bar${b.base ? ' base' : ''}"><div><span>${b.n}</span><b>${b.v.toFixed(1)}</b></div><i><s data-w="${b.v / 40 * 100}"></s></i></div>`).join('');
+const barObs = new IntersectionObserver(es => { if (es[0].isIntersecting) { bars.querySelectorAll('s').forEach(s => s.style.width = s.dataset.w + '%'); barObs.disconnect(); } });
+barObs.observe(bars);
+
+
+/* ---- chat composer (email until giscus is set) ---- */
+const form = document.getElementById('composer'), thread = document.getElementById('thread'), hint = document.getElementById('hint');
+const ctext = document.getElementById('ctext');
+ctext.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('cname').value.trim(), text = ctext.value.trim();
+  if (!text) return;
+  const m = document.createElement('div'); m.className = 'msg me';
+  const w = document.createElement('div'); w.className = 'who'; w.textContent = name || 'You';
+  m.append(w, document.createTextNode(text)); thread.insertBefore(m, document.getElementById('giscus'));
+  thread.scrollTop = thread.scrollHeight;
+  const href = 'mailto:josue@aims.ac.za?subject=' + encodeURIComponent('Comment on the 6D pose project page') +
+    '&body=' + encodeURIComponent(text + (name ? '\n\n— ' + name : ''));
+  const a = document.createElement('a'); a.href = href; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+  hint.textContent = 'Your email app should open with this message. If not, write to josue@aims.ac.za.';
+  ctext.value = '';
+  setTimeout(() => {
+    const r = document.createElement('div'); r.className = 'msg them';
+    const rw = document.createElement('div'); rw.className = 'who'; rw.textContent = 'Josué · author';
+    r.append(rw, document.createTextNode('Thank you! Send the email and I will reply as soon as I can.'));
+    thread.insertBefore(r, document.getElementById('giscus')); thread.scrollTop = thread.scrollHeight;
+  }, 700);
+});
+
+/* ---- hero background: 3D objects selected by a text prompt ---- */
+const cv = document.getElementById('bg3d'), cx = cv.getContext('2d');
+function lathe(profile, seg) { // surface of revolution: rings + meridians
+  const P = [], E = [];
+  profile.forEach(([r, y]) => { for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2; P.push([r * Math.cos(a), y, r * Math.sin(a)]); } });
+  for (let j = 0; j < profile.length; j++) for (let i = 0; i < seg; i++) {
+    const k = j * seg + i; E.push([k, j * seg + (i + 1) % seg]); if (j < profile.length - 1) E.push([k, k + seg]);
+  }
+  return { P, E };
+}
+function box(w, h, d) {
+  const P = []; for (const x of [-w, w]) for (const y of [-h, h]) for (const z of [-d, d]) P.push([x, y, z]);
+  const E = []; for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) { const da = P[a], db = P[b]; if ((da[0] !== db[0]) + (da[1] !== db[1]) + (da[2] !== db[2]) === 1) E.push([a, b]); }
+  return { P, E };
+}
+const SHAPES = {
+  bottle: lathe([[.32, .9], [.32, .55], [.16, .3], [.16, .05], [.42, -.15], [.42, -.95]], 14),
+  'soup can': lathe([[.38, .55], [.38, 0], [.38, -.55]], 16),
+  'cracker box': box(.42, .7, .16),
+  bowl: lathe([[.7, .25], [.62, .05], [.45, -.15], [.25, -.25]], 18),
+  mug: lathe([[.4, .5], [.4, 0], [.4, -.5]], 14),
+  'mustard bottle': lathe([[.08, 1], [.12, .8], [.34, .6], [.36, -.2], [.34, -.9]], 12)
+};
+const NAMES = Object.keys(SHAPES);
+let W = 0, H = 0, objs = [], sel = -1, selT = 0, typed = 0;
+function layout() {
+  const dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const narrow = W < 700, spots = narrow ? [[.1, .14], [.9, .2], [.08, .9], [.92, .88]] : [[.06, .2], [.14, .55], [.07, .86], [.94, .2], [.86, .55], [.93, .86]];
+  objs = spots.map((p, i) => ({ name: NAMES[i % NAMES.length], x: p[0] * W, y: p[1] * H, s: (narrow ? 38 : 52) + (i % 3) * 8,
+    ay: i * 1.3, ax: .35 + (i % 2) * .25, vy: .003 + (i % 3) * .0012, bob: i }));
+}
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const css = n => { probe.style.color = 'var(' + n + ')'; return getComputedStyle(probe).color; };
+let COL = { line: '#888', v: '#a27fd0' }, fc = 0;
+function rot(p, ax, ay) {
+  let [x, y, z] = p; const cy = Math.cos(ay), sy = Math.sin(ay), cxr = Math.cos(ax), sxr = Math.sin(ax);
+  [x, z] = [x * cy - z * sy, x * sy + z * cy]; [y, z] = [y * cxr - z * sxr, y * sxr + z * cxr];
+  return [x, y, z];
+}
+function proj(o, p, t) { const [x, y, z] = rot(p, o.ax, o.ay); const k = 3 / (3 + z); return [o.x + x * o.s * k, o.y + Math.sin(t / 1400 + o.bob) * 6 - y * o.s * k]; }
+function frame(t) {
+  cx.clearRect(0, 0, W, H);
+  if (fc++ % 60 === 0) COL = { line: css('--mute'), v: css('--v') };
+  const line = COL.line, vi = COL.v;
+  objs.forEach((o, i) => {
+    o.ay += o.vy;
+    const sh = SHAPES[o.name], pts = sh.P.map(p => proj(o, p, t)), on = i === sel;
+    cx.strokeStyle = on ? vi : line; cx.globalAlpha = on ? .85 : .22; cx.lineWidth = on ? 1.2 : 1;
+    cx.beginPath(); sh.E.forEach(([a, b]) => { cx.moveTo(...pts[a]); cx.lineTo(...pts[b]); }); cx.stroke();
+    if (!on) return;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs) - 8, x1 = Math.max(...xs) + 8, y0 = Math.min(...ys) - 8, y1 = Math.max(...ys) + 8, c = 12;
+    const age = t - selT; cx.globalAlpha = Math.min(1, age / 300);
+    cx.strokeStyle = vi; cx.lineWidth = 2; cx.beginPath();
+    [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]].forEach(([x, y, dx, dy]) => { cx.moveTo(x + dx * c, y); cx.lineTo(x, y); cx.lineTo(x, y + dy * c); });
+    cx.stroke();
+    const label = '“' + o.name + '”', shown = label.slice(0, Math.min(label.length, Math.floor(age / 55)));
+    cx.font = '600 12px Inter, system-ui, sans-serif'; const tw = cx.measureText(label).width + 14;
+    cx.fillStyle = vi; cx.fillRect(x0, y0 - 22, tw, 20); cx.fillStyle = '#fff'; cx.fillText(shown, x0 + 7, y0 - 8);
+    if (age > 1100) { // pose axes
+      cx.globalAlpha = Math.min(1, (age - 1100) / 400); const c0 = proj(o, [0, 0, 0], t);
+      [[[.8, 0, 0], '#e5484d'], [[0, .8, 0], '#30a46c'], [[0, 0, .8], '#3e63dd']].forEach(([v, col]) => {
+        const e = proj(o, v, t); cx.strokeStyle = col; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(...c0); cx.lineTo(...e); cx.stroke();
+      });
+    }
+  });
+  cx.globalAlpha = 1;
+  if (t - selT > 3600) { sel = (sel + 1 + Math.floor(Math.random() * (objs.length - 1))) % objs.length; selT = t; }
+}
+let running = false, raf = 0;
+const loop = t => { frame(t); if (running) raf = requestAnimationFrame(loop); };
+layout(); new ResizeObserver(() => layout()).observe(cv);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { sel = 0; selT = -5000; frame(0); }
+else new IntersectionObserver(es => { running = es[0].isIntersecting; cancelAnimationFrame(raf); if (running) raf = requestAnimationFrame(loop); }).observe(cv);
+
+/* ---- video quality ---- */
+const vid = document.getElementById('vid'), vq = document.getElementById('vq');
+function setQ(q, keep) {
+  const t = vid.currentTime, playing = !vid.paused;
+  vid.src = 'assets/video_' + q + '.mp4';
+  vq.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === q));
+  if (keep) vid.addEventListener('loadedmetadata', () => { vid.currentTime = t; if (playing) vid.play().catch(() => {}); }, { once: true });
+}
+const fast = (navigator.connection && /4g/.test(navigator.connection.effectiveType || '') && !navigator.connection.saveData);
+if (fast && innerWidth > 1100 && navigator.connection.downlink >= 5) setQ('1080', false);
+vq.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setQ(b.dataset.q, true); });
+
+/* ---- copy bibtex ---- */
+const cp = document.getElementById('copy');
+cp.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('bibtex').textContent); cp.textContent = 'Copied'; }
+  catch { cp.textContent = 'Select and copy'; }
+  setTimeout(() => cp.textContent = 'Copy', 1800);
+});
+
+/* ---- nav highlight ---- */
+const navLinks = [...document.querySelectorAll('#links a')];
+const secObs = new IntersectionObserver(es => es.forEach(en => {
+  if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+['video', 'method', 'results', 'poster', 'cite', 'comments'].forEach(id => secObs.observe(document.getElementById(id)));
+}
+</script>
+</body>
+</html>
